@@ -1,58 +1,105 @@
-import { useStripe, useElements, CardElement } from "@stripe/react-stripe-js";
+
+import {
+  useStripe,
+  useElements,
+  CardElement,
+} from "@stripe/react-stripe-js";
 import axios from "axios";
 import { useState } from "react";
-import Cookies from "js-cookie";
+import API_URL from "../config/api";
 
 const CheckoutForm = ({ title, amount }) => {
   const stripe = useStripe();
-
   const elements = useElements();
+
   const [completed, setCompleted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (!stripe || !elements || isLoading || completed) {
+      return;
+    }
+
+    setErrorMessage("");
     setIsLoading(true);
+
     try {
       const cardElement = elements.getElement(CardElement);
 
-      const stripeResponse = await stripe.createToken(cardElement, {
-        name: Cookies.get("token"),
-      });
+      if (!cardElement) {
+        throw new Error("Le formulaire de paiement est indisponible.");
+      }
+
+      const stripeResponse = await stripe.createToken(cardElement);
+
+      if (stripeResponse.error) {
+        throw new Error(stripeResponse.error.message);
+      }
+
+      if (!stripeResponse.token) {
+        throw new Error("Impossible de générer le token Stripe.");
+      }
 
       const stripeToken = stripeResponse.token.id;
 
       const response = await axios.post(
-        "https://site--talented-doll--c7br8w6v87r6.code.run/payment",
+        `${API_URL}/payment`,
         {
-          stripeToken: stripeToken,
-          title: title,
-          amount: amount,
+          stripeToken,
+          title,
+          amount,
         }
       );
 
       if (response.data === "succeeded") {
-        setIsLoading(false);
         setCompleted(true);
+        console.log("PAYMENT SUCCESS");
       } else {
-        alert("Une erreur est survenue");
+        setErrorMessage(
+          "Le paiement n'a pas pu être validé."
+        );
       }
-      console.log(response.data);
     } catch (error) {
-      console.log(error.response.data);
-      console.log(error.message);
+      console.error(
+        "PAYMENT ERROR:",
+        error.response?.status,
+        error.message
+      );
+
+      setErrorMessage(
+        error.response?.data?.message ||
+          error.message ||
+          "Une erreur est survenue pendant le paiement."
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
     <form onSubmit={handleSubmit}>
-      <CardElement className=".StripeElement" />
-      {isLoading ? (
-        <p>Loading...</p>
-      ) : completed ? (
+      {!completed && (
+        <CardElement className="StripeElement" />
+      )}
+
+      {errorMessage && (
+        <p className="signup-login-error-message">
+          {errorMessage}
+        </p>
+      )}
+
+      {completed ? (
         <p>Merci pour votre achat.</p>
       ) : (
-        <button type="submit">Pay</button>
+        <button
+          type="submit"
+          disabled={!stripe || !elements || isLoading}
+        >
+          {isLoading ? "Paiement en cours..." : "Payer"}
+        </button>
       )}
     </form>
   );

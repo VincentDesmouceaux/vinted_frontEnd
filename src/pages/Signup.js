@@ -1,55 +1,54 @@
+
 import axios from "axios";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import API_URL from "../config/api";
+
 const Signup = ({ handleToken }) => {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const navigate = useNavigate();
   const [newsletter, setNewsletter] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [errorMessage2, setErrorMessage2] = useState("");
+
+  const navigate = useNavigate();
+
   const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    setErrorMessage("");
+    setErrorMessage2("");
+
     try {
-      event.preventDefault();
-
-      setErrorMessage("");
-
       const response = await axios.post(
-        "https://site--talented-doll--c7br8w6v87r6.code.run/user/signup",
+        `${API_URL}/user/signup`,
         {
-          email: email,
-          username: username,
-          password: password,
-          newsletter: newsletter,
+          email,
+          username,
+          password,
+          newsletter,
         }
       );
-      console.log(response.data);
 
       if (response.data.token) {
         handleToken(response.data.token);
-
         navigate("/");
       }
     } catch (error) {
-      console.log(error.response.data);
-      console.log(error.response.status);
+      const status = error.response?.status;
+      const message = error.response?.data?.message;
 
-      if (error.response?.status === 400) {
-        setErrorMessage("Veuillez utiliser un email non déjà utilisé :)");
-      }
-
-      if (error.response?.status === 402) {
-        setErrorMessage("Le username n'est pas renseigné");
-      }
-
-      if (error.response?.status === 403) {
-        setErrorMessage2("Le mail n'est pas renseigné");
-      }
-
-      if (error.response?.data.message === "Missing parameters") {
+      if (message === "Missing parameters") {
         setErrorMessage("Veuillez remplir tous les champs");
+      } else if (status === 400) {
+        setErrorMessage("Veuillez utiliser un email non déjà utilisé");
+      } else if (status === 402) {
+        setErrorMessage("Le username n'est pas renseigné");
+      } else if (status === 403) {
+        setErrorMessage2("Le mail n'est pas renseigné");
+      } else {
+        setErrorMessage("Une erreur est survenue. Réessaie plus tard.");
       }
     }
   };
@@ -58,59 +57,67 @@ const Signup = ({ handleToken }) => {
     <div className="signup-container">
       <form className="signup-form" onSubmit={handleSubmit}>
         <h2>S'inscrire</h2>
-        <span className="signup-login-error-message">{errorMessage}</span>
+
+        <span className="signup-login-error-message">
+          {errorMessage}
+        </span>
+
         <input
           type="text"
           name="username"
           placeholder="Nom d'utilisateur"
           value={username}
-          onChange={(event) => {
-            setUsername(event.target.value);
-          }}
+          onChange={(event) => setUsername(event.target.value)}
         />
-        <span className="signup-login-error-message">{errorMessage2}</span>
+
+        <span className="signup-login-error-message">
+          {errorMessage2}
+        </span>
+
         <input
           type="email"
           name="email"
           placeholder="email"
           value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-          }}
+          onChange={(event) => setEmail(event.target.value)}
         />
 
         <input
-          type="text"
+          type="password"
           name="password"
           placeholder="Mot de passe"
           value={password}
-          onChange={(event) => {
-            setPassword(event.target.value);
-          }}
+          onChange={(event) => setPassword(event.target.value)}
         />
 
         <button className="cursor" type="submit" value="Register">
           S'inscrire
         </button>
+
         <div className="checkbox-container">
           <div>
             <input
               type="checkbox"
               checked={newsletter}
-              onChange={() => {
-                setNewsletter(!newsletter);
-              }}
+              onChange={(event) =>
+                setNewsletter(event.target.checked)
+              }
             />
+
             <span>S'inscrire à notre newsletter</span>
           </div>
+
           <p>
-            En m'inscrivant je confirme avoir lu et accepté les Termes &
-            Conditions et Politique de Confidentialité de Vinted. Je confirme
-            avoir au moins 18 ans.
+            En m'inscrivant je confirme avoir lu et accepté les
+            Termes & Conditions et Politique de Confidentialité
+            de Vinted. Je confirme avoir au moins 18 ans.
           </p>
         </div>
       </form>
-      <Link to={`/login`}> Tu as déjà un compte ? Connecte-toi !</Link>
+
+      <Link to="/login">
+        Tu as déjà un compte ? Connecte-toi !
+      </Link>
     </div>
   );
 };
