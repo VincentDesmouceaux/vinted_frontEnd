@@ -83,7 +83,7 @@ function Payment() {
           </div>
 
           <Elements stripe={stripePromise}>
-            <CheckoutForm title={title} amount={price} />
+            <CheckoutForm title={title} amount={total} />
           </Elements>
         </div>
       </div>
