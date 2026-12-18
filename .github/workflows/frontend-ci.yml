@@ -53,3 +53,65 @@ jobs:
 
       - name: Verify build
         run: test -s build/index.html
+
+  e2e:
+    name: E2E (${{ matrix.browser }})
+    needs: validation
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            os: ubuntu-24.04
+          - browser: webkit
+            os: macos-latest
+          - browser: mobile
+            os: macos-latest
+
+    env:
+      CI: "true"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup Yarn
+        run: npm install --global yarn@1.22.22
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --non-interactive
+
+      - name: Install Chromium
+        if: matrix.browser == 'chromium'
+        run: yarn playwright install --with-deps chromium
+
+      - name: Install WebKit
+        if: matrix.browser != 'chromium'
+        run: yarn playwright install webkit
+
+      - name: Build
+        run: yarn build
+
+      - name: Browser tests
+        run: yarn test:e2e --project=${{ matrix.browser }}
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-${{ matrix.browser }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore
