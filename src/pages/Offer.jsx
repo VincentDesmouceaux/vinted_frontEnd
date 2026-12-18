@@ -128,6 +128,7 @@ const Offer = () => {
           <Link
             to="/payment"
             state={{
+              offerId: id,
               title: data.product_name,
               price: data.product_price,
             }}
