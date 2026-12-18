@@ -7,7 +7,9 @@ const mock = vi.hoisted(() => ({ confirm: vi.fn(), getElement: vi.fn() }));
 vi.mock("@stripe/react-stripe-js", () => ({
   useStripe: () => ({ confirmCardPayment: mock.confirm }),
   useElements: () => ({ getElement: mock.getElement }),
-  CardElement: () => <div data-testid="card" />,
+  CardNumberElement: () => <div data-testid="card-number" />,
+  CardExpiryElement: () => <div data-testid="card-expiry" />,
+  CardCvcElement: () => <div data-testid="card-cvc" />,
 }));
 vi.mock("axios", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
@@ -24,6 +26,13 @@ describe("CheckoutForm v2", () => {
     mock.confirm.mockResolvedValue({ paymentIntent: { status: "succeeded" } });
     axios.get.mockResolvedValue({ data: { ...order, status: "paid" } });
   });
+  test("les champs Stripe sont distincts et le code postal est facultatif", () => {
+    render(<CheckoutForm offerId="offer" expectedCents={2200} api="https://test.invalid" token="mock-token" />);
+    expect(screen.getByTestId("card-number")).toBeTruthy();
+    expect(screen.getByTestId("card-expiry")).toBeTruthy();
+    expect(screen.getByTestId("card-cvc")).toBeTruthy();
+    expect(screen.getByLabelText("Code postal (facultatif)")).toBeTruthy();
+  });
   test("seul offerId transmis; confirmation serveur obligatoire", async () => {
     axios.post.mockResolvedValue({ data: order });
     start();
@@ -31,6 +40,7 @@ describe("CheckoutForm v2", () => {
     expect(axios.post.mock.calls[0][1]).toEqual({ offerId: "offer" });
     expect(axios.post.mock.calls[0][2].headers.Authorization).toBe("Bearer mock-token");
     expect(mock.confirm).toHaveBeenCalledTimes(1);
+    expect(mock.confirm).toHaveBeenCalledWith("mock_secret", { payment_method: { card: { id: "card" } } });
     expect(axios.get).toHaveBeenCalledTimes(1);
   });
   test("montant serveur inattendu: aucune confirmation", async () => {
