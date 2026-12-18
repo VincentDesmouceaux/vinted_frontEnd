@@ -4,20 +4,20 @@ import Payment from "./Payment";
 
 let mockLocationState;
 
-jest.mock("react-router-dom", () => ({
+vi.mock("react-router-dom", () => ({
   useLocation: () => ({ state: mockLocationState }),
   Link: ({ children }) => children,
 }));
 
-jest.mock("@stripe/stripe-js", () => ({
-  loadStripe: jest.fn(() => Promise.resolve(null)),
+vi.mock("@stripe/stripe-js", () => ({
+  loadStripe: vi.fn(() => Promise.resolve(null)),
 }));
 
-jest.mock("@stripe/react-stripe-js", () => ({
+vi.mock("@stripe/react-stripe-js", () => ({
   Elements: ({ children }) => children,
 }));
 
-jest.mock("../components/CheckoutForm", () => ({
+vi.mock("../components/CheckoutForm", () => ({
   __esModule: true,
   default: ({ title, amount }) => (
     <div data-testid="checkout">

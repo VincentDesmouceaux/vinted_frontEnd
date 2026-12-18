@@ -46,7 +46,7 @@ jobs:
 
       - name: Payment regression tests
         run: |
-          yarn test --watchAll=false --runInBand
+          yarn test
 
       - name: Production build
         run: yarn build
