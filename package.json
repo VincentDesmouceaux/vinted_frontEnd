@@ -47,5 +47,9 @@
     "jsdom": "31.3.0",
     "vite": "8.4.4",
     "vitest": "5.1.2"
+  },
+  "resolutions": {
+    "**/jest-util/picomatch": "2.3.2",
+    "**/micromatch/picomatch": "2.3.2"
   }
 }
