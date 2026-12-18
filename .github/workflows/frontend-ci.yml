@@ -67,7 +67,7 @@ jobs:
           - browser: chromium
             os: ubuntu-24.04
           - browser: webkit
-            os: macos-latest
+            os: ubuntu-24.04
           - browser: mobile
             os: macos-latest
 
@@ -95,8 +95,12 @@ jobs:
         if: matrix.browser == 'chromium'
         run: yarn playwright install --with-deps chromium
 
-      - name: Install WebKit
-        if: matrix.browser != 'chromium'
+      - name: Install WebKit Linux
+        if: matrix.browser == 'webkit'
+        run: yarn playwright install --with-deps webkit
+
+      - name: Install WebKit macOS
+        if: matrix.browser == 'mobile'
         run: yarn playwright install webkit
 
       - name: Build
