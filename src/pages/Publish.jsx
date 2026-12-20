@@ -3,6 +3,7 @@ import axios from "axios";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import API_URL from "../config/api";
+import { validateImage } from "../utils/validateImage";
 
 const Publish = ({ token }) => {
   const [picture, setPicture] = useState(null);
@@ -91,6 +92,17 @@ const Publish = ({ token }) => {
 
     if (!file) return;
 
+    const validationError = validateImage(file);
+
+    if (validationError) {
+      setPicture(null);
+      setPreview(null);
+      setErrorMessage(validationError);
+      event.target.value = "";
+      return;
+    }
+
+    setErrorMessage("");
     setPicture(file);
     setPreview(URL.createObjectURL(file));
   };
@@ -131,7 +143,7 @@ const Publish = ({ token }) => {
                   style={{ display: "none" }}
                   type="file"
                   id="picture"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   onChange={handleFileChange}
                 />
               </div>
