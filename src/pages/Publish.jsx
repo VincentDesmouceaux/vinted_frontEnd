@@ -1,13 +1,14 @@
 
 import axios from "axios";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import API_URL from "../config/api";
 import { validateImage } from "../utils/validateImage";
 
 const Publish = ({ token }) => {
   const [picture, setPicture] = useState(null);
-  const [preview, setPreview] = useState(null);
+  const canvasRef = useRef(null);
+  const [previewReady, setPreviewReady] = useState(false);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -25,12 +26,64 @@ const Publish = ({ token }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    return () => {
-      if (preview) {
-        URL.revokeObjectURL(preview);
+    let cancelled = false;
+
+    setPreviewReady(false);
+
+    if (!picture) return;
+
+    async function renderPreview() {
+      let bitmap;
+
+      try {
+        bitmap = await createImageBitmap(picture);
+
+        if (cancelled || !canvasRef.current) return;
+
+        const canvas = canvasRef.current;
+        const scale = Math.min(
+          1,
+          800 / bitmap.width,
+          400 / bitmap.height
+        );
+
+        canvas.width = Math.max(
+          1, Math.round(bitmap.width * scale)
+        );
+        canvas.height = Math.max(
+          1, Math.round(bitmap.height * scale)
+        );
+
+        const context = canvas.getContext("2d");
+
+        if (!context) {
+          throw new Error("Canvas unavailable");
+        }
+
+        context.drawImage(
+          bitmap, 0, 0, canvas.width, canvas.height
+        );
+
+        setPreviewReady(true);
+      } catch {
+        if (!cancelled) {
+          setPicture(null);
+          setPreviewReady(false);
+          setErrorMessage(
+            "Impossible de décoder cette image."
+          );
+        }
+      } finally {
+        bitmap?.close();
       }
+    }
+
+    renderPreview();
+
+    return () => {
+      cancelled = true;
     };
-  }, [preview]);
+  }, [picture]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -96,7 +149,7 @@ const Publish = ({ token }) => {
 
     if (validationError) {
       setPicture(null);
-      setPreview(null);
+      setPreviewReady(false);
       setErrorMessage(validationError);
       event.target.value = "";
       return;
@@ -104,7 +157,7 @@ const Publish = ({ token }) => {
 
     setErrorMessage("");
     setPicture(file);
-    setPreview(URL.createObjectURL(file));
+    setPreviewReady(false);
   };
 
   return (
@@ -117,21 +170,25 @@ const Publish = ({ token }) => {
             <div className="dashed-preview-without">
               <div className="input-design-default">
                 <label htmlFor="picture" className="label-file">
-                  {preview ? (
-                    <div className="preview-container">
-                      <img
-                        src={preview}
-                        alt="Prévisualisation"
-                        className="preview-image"
-                        style={{
-                          maxWidth: "100%",
-                          maxHeight: "200px",
-                          objectFit: "cover",
-                          borderRadius: "4px",
-                        }}
-                      />
-                    </div>
-                  ) : (
+                  <div
+                    className="preview-container"
+                    hidden={!previewReady}
+                  >
+                    <canvas
+                      ref={canvasRef}
+                      role="img"
+                      aria-label="Prévisualisation"
+                      className="preview-image"
+                      style={{
+                        maxWidth: "100%",
+                        maxHeight: "200px",
+                        objectFit: "contain",
+                        borderRadius: "4px",
+                      }}
+                    />
+                  </div>
+
+                  {!previewReady && (
                     <>
                       <span className="input-sign">+</span>
                       <span>Ajoute une photo</span>
